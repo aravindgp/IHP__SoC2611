@@ -1,8 +1,65 @@
+<div align="center">
+
 # SoC2611
+
+### DGrid-SoC1 · RVSoC2794
+
+**RISC-V SoC + AI accelerator · IHP SG13CMOS5L · QFN64**
+
+[![Release](https://img.shields.io/badge/release-v3.0.2-2563eb?style=for-the-badge&logo=github&logoColor=white)](https://github.com/aravindgp/IHP__SoC2611/tree/main/release/v.3.0.2)
+[![License](https://img.shields.io/badge/license-Apache_2.0-16a34a?style=for-the-badge)](LICENSE)
+[![Process](https://img.shields.io/badge/process-IHP_SG13CMOS5L-7c3aed?style=for-the-badge)](doc/Datasheet.md)
+[![TRL](https://img.shields.io/badge/TRL-6-f59e0b?style=for-the-badge)](doc/TRL-Mixed-Signal-IP.md)
+
+<br>
+
+<video src="https://github.com/aravindgp/IHP__SoC2611/raw/refs/heads/main/doc/videos/SoC2611_01_chip_explained_2026-11-10.mp4" controls width="720"></video>
+
+<sub>▶️ <b>Chip explained</b> — architecture, memory, pins and project status</sub>
+
+</div>
+
+> [!IMPORTANT]
+> **Latest fabrication candidate: [`v3.0.2`](release/v.3.0.2/)** — supersedes `v3.0.0` for two N-well gaps.  
+> All earlier releases are retained as historical records and are **not fabrication targets**.
+
+## ⚡ At a Glance
+
+| | | | |
+|:---:|:---:|:---:|:---:|
+| **RV32IM** | **298** | **64.4 MHz** | **29.4 MHz** |
+| VexRiscv | SRAM macros | fast corner | slow corner |
+| **214 KiB** | **8** | **64** | **6600 × 6600 µm** |
+| on-chip SRAM | PCORE accelerators | QFN64 pins | die size |
 
 A RISC-V System-on-Chip with an AI accelerator targeting the IHP SG13CMOS5L process and packaged in a QFN64 form factor.
 
 This repository contains the design assets, documentation, testbenches, signoff flow, and release materials for the `SoC2611` top cell.
+
+## 🧠 Architecture
+
+```mermaid
+flowchart LR
+    PC[8 × PCORE] --> AXI[AXI Fabric]
+    CPU[RV32IM VexRiscv] --> AXI
+    AI[ztachip AI Accelerator] --> AXI
+    AXI --> RAM[214 KiB SRAM\n298 macro instances]
+    AXI --> HYPER[HyperRAM Controller]
+    AXI --> IO[UART · SPI · GPIO · JTAG]
+    HYPER --> EXT[(External HyperRAM)]
+
+    subgraph ASIC[6.6 mm × 6.6 mm IHP SG13CMOS5L die]
+        PC
+        CPU
+        AI
+        AXI
+        RAM
+        HYPER
+        IO
+    end
+
+    IO --> PKG[QFN64 Package]
+```
 
 ## Overview
 
@@ -59,16 +116,29 @@ request: IHP-GmbH/Open-Silicon-MPW issue #79). State of 15 November 2026:
 - No silicon has been measured. The speeds are results of static timing analysis.
 - What changed, the hashes and the known limits of each release are in its `ReleaseNote.md`.
 
-> **Do not fabricate any earlier file.** Every release up to `v.2.4.0` and the candidates `v.2.5.0`, `v.2.3.1`
-> and `v.2.4.1` have 384 buffers without a connection on their input pin: the top buffers of the buffer trees of
-> the 22 signals with the most loads, among them the reset of the system clock domain with about 50,000 loads.
-> Those signals do not reach their loads, so those chips would not work. The trees were built by a script of the
-> flow on 30 October, which moved the loads to the new buffers and did not join the top buffers to the original
-> signal. No check of those releases could see it: layout and netlist agree, so LVS matched; static timing analysis
-> skips a pin without a driver; the firmware tests ran on the RTL. It was found on 13 November while a simulation of
-> the routed netlist was being prepared. `v.3.0.0` connects the 384 inputs, routes the 44 nets of the 22 signals
-> and adds the two checks that would have found it: input pins without a net, and the simulation of the routed
-> netlist.
+> [!WARNING]
+> **Do not fabricate an earlier file.** Every release up to `v.2.4.0` and the candidates `v.2.5.0`, `v.2.3.1`
+> and `v.2.4.1` have 384 buffers without a connection on their input pin. These buffer trees could not reach their
+> loads and would not function. `v.3.0.0` and later connect the 384 inputs and add the checks that detect this defect.
+
+## 🎬 Video Library
+
+Short narrated engineering explainers, with diagrams and animated chip layouts. Each video records the state of the day it was made.
+
+| | | |
+|:---:|:---:|:---:|
+| [![Chip overview](https://img.shields.io/badge/01-Chip_Overview-2563eb?style=for-the-badge)](doc/videos/SoC2611_01_chip_explained_2026-11-10.mp4) | [![Pinout](https://img.shields.io/badge/02-Pinout-2563eb?style=for-the-badge)](doc/videos/SoC2611_02_pinout_2026-11-09.mp4) | [![Routing shorts](https://img.shields.io/badge/03-Routing_Shorts-2563eb?style=for-the-badge)](doc/videos/SoC2611_03_routing_shorts_explained_2026-11-09.mp4) |
+| [Repair rounds](doc/videos/SoC2611_04_repair_rounds_and_ask_2026-11-09.mp4) | [Status 10 Nov](doc/videos/SoC2611_05_status_2026-11-10.mp4) | [Wires & clock](doc/videos/SoC2611_06_wires_clock_and_hold_explained_2026-11-11.mp4) |
+| [Antenna explained](doc/videos/SoC2611_07_antenna_violations_explained_2026-11-11.mp4) | [Hold & antenna status](doc/videos/SoC2611_08_status_hold_and_antenna_repair_2026-11-11.mp4) | [Solved, awaiting submission](doc/videos/SoC2611_09_solved_and_waiting_before_submission_2026-11-11.mp4) |
+| [How / why / where](doc/videos/SoC2611_10_how_why_where_solved_2026-11-11.mp4) | [Three repair runs](doc/videos/SoC2611_11_three_runs_problem_solution_hours_2026-11-11.mp4) | [Clocks & speed](doc/videos/SoC2611_12_clocks_and_speed_explained_2026-11-13.mp4) |
+| [Slowest wire](doc/videos/SoC2611_13_slowest_wire_on_the_chip_2026-11-13.mp4) | [Every final check](doc/videos/SoC2611_16_every_check_2026-11-14.mp4) | [Full video index](doc/videos/README.md) |
+
+<details>
+<summary><b>▶️ Embedded video — Every final check</b></summary>
+
+<video src="https://github.com/aravindgp/IHP__SoC2611/raw/refs/heads/main/doc/videos/SoC2611_16_every_check_2026-11-14.mp4" controls width="720"></video>
+
+</details>
 
 ## Antenna nets per release
 
